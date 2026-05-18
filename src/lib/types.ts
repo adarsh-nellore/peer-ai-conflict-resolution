@@ -74,6 +74,13 @@ export type ConflictType =
 'methodology' |
 'unclassifiable';
 
+export type ChipScanState = 'unscanned' | 'scanning' | 'scanned';
+
+export type RecoveryState =
+  | 'source_not_retrieved'
+  | 'audit_log_failed'
+  | 'propagation_failed';
+
 export interface ConflictRecord {
   id: string;
   sectionId: string;
@@ -88,6 +95,18 @@ export interface ConflictRecord {
   recommendationRationale: string | null;
   affectedSectionIds: string[];
   state: ConflictState;
+  // Recovery state surfaces PRD-cited failure modes (Features 1-3 + §17).
+  // null/undefined means the conflict is in a normal flow.
+  recoveryState?: RecoveryState | null;
+  // Prior resolution context for stale conflicts (PRD §16 row 8).
+  // Populated when state === 'stale' so the drawer can show the previous
+  // resolution's rationale + timestamp for context.
+  priorResolution?: {
+    rationale: string;
+    selectedSourceTitle: string;
+    resolvedAt: string;
+    resolvedBy: string;
+  } | null;
 }
 
 export type DismissCategory =

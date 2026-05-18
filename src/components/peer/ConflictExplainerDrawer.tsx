@@ -10,6 +10,7 @@ import { SourceComparisonPanel } from './SourceComparisonPanel';
 import { Drawer } from '@/components/layout/Drawer';
 import { Stack } from '@/components/layout/Stack';
 import { Cluster } from '@/components/layout/Cluster';
+import { LinkButton } from '@/components/layout/LinkButton';
 import { Heading } from '@/components/typography/Heading';
 import { Body } from '@/components/typography/Body';
 import { Card } from '@/components/ui/Card';
@@ -24,6 +25,9 @@ import { Textarea } from '@/components/ui/Textarea';
 import { FormField } from '@/components/ui/FormField';
 import { Select } from '@/components/ui/Select';
 import { MetaLabel } from '@/components/ui/MetaLabel';
+import { Skeleton } from '@/components/ui/Skeleton';
+import { Spinner } from '@/components/ui/Spinner';
+import { Hairline } from '@/components/ui/Hairline';
 import type { DismissCategory } from '@/lib/types';
 
 const DISMISS_CATEGORY_OPTIONS: { value: DismissCategory; label: string }[] = [
@@ -77,6 +81,18 @@ export const ConflictExplainerDrawer: React.FC = () => {
   const [dismissCategory, setDismissCategory] = useState<DismissCategory>('other');
   const [mode, setMode] = useState<'resolve' | 'dismiss'>('resolve');
   const [confirmationMsg, setConfirmationMsg] = useState<string | null>(null);
+  // PRD §17: ConflictClassifier is lazy-loaded on drawer open. The drawer
+  // shows a skeleton until classification metadata "arrives" (~400ms mock).
+  const [classificationReady, setClassificationReady] = useState(false);
+  // Optimistic commit indicator on Confirm Resolution / Confirm Dismissal.
+  const [committing, setCommitting] = useState(false);
+  // Audit-log retry spinner state — locks Confirm Resolution while running.
+  const [auditRetrying, setAuditRetrying] = useState(false);
+  // Mock recovery: once Priya retries the audit log, we flip this true to
+  // unlock Confirm Resolution without mutating the underlying conflict record.
+  const [auditRetrySucceeded, setAuditRetrySucceeded] = useState(false);
+  // Mock recovery for propagation retry — purely surface-level for demo.
+  const [propagationRetrying, setPropagationRetrying] = useState(false);
 
   useEffect(() => {
     if (conflict) {
@@ -87,6 +103,10 @@ export const ConflictExplainerDrawer: React.FC = () => {
       setDismissReason('');
       setDismissCategory('other');
       setConfirmationMsg(null);
+      setCommitting(false);
+      setAuditRetrying(false);
+      setAuditRetrySucceeded(false);
+      setPropagationRetrying(false);
     }
   }, [conflict]);
 
@@ -96,6 +116,16 @@ export const ConflictExplainerDrawer: React.FC = () => {
     return () => clearTimeout(t);
   }, [confirmationMsg]);
 
+  // PRD §17 lazy-load: classification + recommendation arrive ~400ms after
+  // the drawer mounts. Reset on every new conflict so the skeleton replays.
+  useEffect(() => {
+    if (conflict) {
+      setClassificationReady(false);
+      const t = setTimeout(() => setClassificationReady(true), 400);
+      return () => clearTimeout(t);
+    }
+  }, [conflict]);
+
   const open = !!activeConflictId || !!propagationReport;
   const showingReport = !!propagationReport;
   const sourceA = conflict ? mockSources[conflict.sourceAId] : null;
@@ -103,6 +133,7 @@ export const ConflictExplainerDrawer: React.FC = () => {
 
   const handleConfirm = () => {
     if (!conflict) return;
+    setCommitting(true);
     if (mode === 'resolve' && selectedSourceId) {
       const picked =
         selectedSourceId === conflict.sourceAId ? sourceA : sourceB;
@@ -116,6 +147,22 @@ export const ConflictExplainerDrawer: React.FC = () => {
         `Dismissal recorded at ${formatTime(new Date())}. Conflict remains flagged in the submission health bar.`
       );
     }
+    setTimeout(() => setCommitting(false), 250);
+  };
+
+  const handleAuditRetry = () => {
+    setAuditRetrying(true);
+    setTimeout(() => {
+      setAuditRetrying(false);
+      setAuditRetrySucceeded(true);
+    }, 800);
+  };
+
+  const handlePropagationRetry = () => {
+    setPropagationRetrying(true);
+    setTimeout(() => {
+      setPropagationRetrying(false);
+    }, 800);
   };
 
   const handleClose = () => {
@@ -127,6 +174,16 @@ export const ConflictExplainerDrawer: React.FC = () => {
     !!conflict &&
     (conflict.confidence === 'low' || conflict.confidence === 'failed');
   const isHardFail = !!conflict && conflict.confidence === 'failed';
+
+  // PRD failure-state branches surface above the normal drawer flow.
+  const recoveryState = conflict?.recoveryState ?? null;
+  const sourceNotRetrieved = recoveryState === 'source_not_retrieved';
+  const auditLogFailed = recoveryState === 'audit_log_failed';
+  const propagationFailed = recoveryState === 'propagation_failed';
+  // Audit-log retry must succeed before Confirm Resolution unlocks.
+  const auditBlocking = auditLogFailed && !auditRetrySucceeded;
+  const isStale = !!conflict && conflict.state === 'stale';
+  const priorResolution = conflict?.priorResolution ?? null;
 
   const activeSection = conflict
     ? sections.find((s) => s.id === conflict.sectionId)
@@ -179,25 +236,37 @@ export const ConflictExplainerDrawer: React.FC = () => {
     </Cluster>
   );
 
+  const confirmDisabled =
+    mode === 'resolve'
+      ? isHardFail || !selectedSourceId || auditBlocking
+      : !dismissCategory || !dismissReason.trim();
+
+  const helperText = !confirmDisabled
+    ? null
+    : auditBlocking
+    ? 'Retry the audit log to enable Confirm.'
+    : mode === 'resolve'
+    ? 'Select a source above to enable Confirm.'
+    : 'Select a category and provide a reason to enable Confirm.';
+
   const footer = !showingReport ? (
-    <Cluster justify="end" gap="cozy" wrap={false}>
-      <Button variant="secondary" size="md" onClick={() => setActiveConflictId(null)}>
-        Cancel
-      </Button>
-      <Button
-        variant="primary"
-        size="md"
-        leadingIcon={<Glyph name="check" size={14} strokeWidth={2.5} />}
-        onClick={handleConfirm}
-        disabled={
-          mode === 'resolve'
-            ? isHardFail || !selectedSourceId
-            : !dismissCategory || !dismissReason.trim()
-        }
-      >
-        {mode === 'resolve' ? 'Confirm Resolution' : 'Confirm Dismissal'}
-      </Button>
-    </Cluster>
+    <Stack gap="cozy">
+      {helperText && (
+        <Body size="small" tone="faint" measured={false} className="text-right">{helperText}</Body>
+      )}
+      <Cluster justify="end" gap="cozy" wrap={false}>
+        <Button variant="secondary" size="md" onClick={() => setActiveConflictId(null)}>Cancel</Button>
+        <Button
+          variant="primary"
+          size="md"
+          leadingIcon={committing ? <Spinner size="sm" tone="inverse" /> : <Glyph name="check" size={14} strokeWidth={2.5} />}
+          onClick={handleConfirm}
+          disabled={confirmDisabled || committing}
+        >
+          {committing ? 'Saving…' : mode === 'resolve' ? 'Confirm Resolution' : 'Confirm Dismissal'}
+        </Button>
+      </Cluster>
+    </Stack>
   ) : undefined;
 
   return (
@@ -213,22 +282,76 @@ export const ConflictExplainerDrawer: React.FC = () => {
       {showingReport ? (
         <PropagationReport />
       ) : (
-        <Stack gap="section">
-          {/* Classification chip strip (F-19: clear context label + humanized type) */}
+        <Stack gap="hero">
+          {/* Stale-state prior-resolution context (PRD §16 row 8) — pinned
+              to the very top so Priya sees it before she touches anything. */}
+          {conflict && isStale && priorResolution && (
+            <Alert
+              tone="warning"
+              title="Prior resolution may no longer apply"
+              body={
+                <Stack gap="cozy">
+                  <Body size="small" tone="muted" measured={false}>
+                    The source has been updated since the writer last resolved this. The previous decision is preserved here for context so you can decide whether it still holds.
+                  </Body>
+                  <Body size="small" tone="ink" measured={false}>
+                    Original decision: {priorResolution.rationale} — chose <strong>{priorResolution.selectedSourceTitle}</strong>, resolved {priorResolution.resolvedAt} by {priorResolution.resolvedBy}.
+                  </Body>
+                </Stack>
+              }
+            />
+          )}
+
+          {/* Classification + status — grouped tight, kept visually separate
+              from the explanation Alert below. Until lazy-load completes
+              (PRD §17), we render a 3-line text skeleton. */}
           {conflict && (
-            <Stack gap="tight">
-              <MetaLabel tone="muted">Classification</MetaLabel>
-              <Cluster gap="tight" wrap>
-                <Pill variant="filled" size="sm" asStatic>
-                  {classificationLabel(conflict.conflictType)}
-                </Pill>
-                <Pill variant="outlined" size="sm" asStatic>
-                  Confidence: {conflict.confidence}
-                </Pill>
-                <Pill variant="outlined" size="sm" asStatic>
-                  State: {conflict.state}
-                </Pill>
-              </Cluster>
+            <Stack gap="block">
+              <Stack gap="tight">
+                <MetaLabel tone="muted">Classification</MetaLabel>
+                {classificationReady ? (
+                  <Cluster gap="tight" wrap>
+                    <Pill variant="filled" size="sm" asStatic>
+                      {classificationLabel(conflict.conflictType)}
+                    </Pill>
+                    <Pill variant="outlined" size="sm" asStatic>
+                      Confidence: {conflict.confidence}
+                    </Pill>
+                    <Pill variant="outlined" size="sm" asStatic>
+                      State: {conflict.state}
+                    </Pill>
+                  </Cluster>
+                ) : (
+                  <Skeleton variant="text" lines={3} />
+                )}
+              </Stack>
+
+              {/* Explanation callouts — only after classification "arrives". */}
+              {classificationReady && (
+                <>
+                  {isHardFail && (
+                    <Alert
+                      tone="danger"
+                      title="Source not indexed — manual verification required."
+                      body="One of the cited documents is outside the indexed corpus. Resolution is disabled until the source is ingested or Priya verifies authority manually."
+                    />
+                  )}
+                  {!isLowConfidence && (
+                    <Alert
+                      tone="warning"
+                      title={classificationLabel(conflict.conflictType)}
+                      body="Two indexed sources disagree on this value. Review the differences below."
+                    />
+                  )}
+                  {isLowConfidence && (
+                    <Alert
+                      tone="info"
+                      title="Classification unavailable."
+                      body="The agent could not confidently classify the nature of this discrepancy from indexed metadata. No source is recommended. Compare the raw fields below and pick the authoritative source manually, or ask the stats team."
+                    />
+                  )}
+                </>
+              )}
             </Stack>
           )}
 
@@ -237,35 +360,119 @@ export const ConflictExplainerDrawer: React.FC = () => {
             <Alert tone="success" body={confirmationMsg} />
           )}
 
-          {/* Hard-fail banner — source not indexed */}
-          {isHardFail && (
+          {/* Recovery branch: audit log write failed. Confirm Resolution is
+              locked until Priya retries successfully. */}
+          {auditLogFailed && (
             <Alert
               tone="danger"
-              title="Source not indexed — manual verification required."
-              body="One of the cited documents is outside the indexed corpus. Resolution is disabled until the source is ingested or Priya verifies authority manually."
+              title="Audit log write failed"
+              body={
+                <Stack gap="cozy">
+                  <Body size="small" tone="muted" measured={false}>
+                    Your resolution wasn't recorded. Retry to commit or come back later.
+                  </Body>
+                  <Cluster gap="cozy" align="center" wrap>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      leadingIcon={auditRetrying ? <Spinner size="sm" tone="muted" /> : <Glyph name="check" size={12} strokeWidth={2.5} />}
+                      onClick={handleAuditRetry}
+                      disabled={auditRetrying || auditRetrySucceeded}
+                    >
+                      {auditRetrySucceeded ? 'Audit log restored' : auditRetrying ? 'Retrying…' : 'Retry audit log'}
+                    </Button>
+                    {auditRetrySucceeded && (
+                      <Body size="small" tone="muted" measured={false}>Confirm Resolution is unlocked.</Body>
+                    )}
+                  </Cluster>
+                </Stack>
+              }
             />
           )}
 
-          {/* Classification callout (high-confidence) */}
-          {conflict && !isLowConfidence && (
+          {/* Recovery branch: propagation failed mid-confirm. Confirm
+              Resolution stays enabled; this surfaces AFTER an attempt. */}
+          {propagationFailed && (
             <Alert
               tone="warning"
-              title={classificationLabel(conflict.conflictType)}
-              body="Two indexed sources disagree on this value. Review the differences below."
+              title="Propagation incomplete"
+              body={
+                <Stack gap="cozy">
+                  <Body size="small" tone="muted" measured={false}>
+                    Draft text update failed for 1 affected section. No partial state applied. Retry?
+                  </Body>
+                  <Cluster gap="cozy" align="center" wrap>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      leadingIcon={propagationRetrying ? <Spinner size="sm" tone="muted" /> : <Glyph name="check" size={12} strokeWidth={2.5} />}
+                      onClick={handlePropagationRetry}
+                      disabled={propagationRetrying}
+                    >
+                      {propagationRetrying ? 'Retrying propagation…' : 'Retry propagation'}
+                    </Button>
+                  </Cluster>
+                </Stack>
+              }
             />
           )}
 
-          {/* Low-confidence: classification unavailable callout */}
-          {conflict && isLowConfidence && (
-            <Alert
-              tone="info"
-              title="Classification unavailable."
-              body="The agent could not confidently classify the nature of this discrepancy from indexed metadata. No source is recommended. Compare the raw fields below and pick the authoritative source manually, or ask the stats team."
-            />
+          {/* Source comparison area — replaced when source_not_retrieved. */}
+          {conflict && sourceA && sourceB && sourceNotRetrieved && (
+            <Stack gap="block">
+              <Heading size="h4">Conflicting Values</Heading>
+              <Alert
+                tone="warning"
+                title="Source passage not yet indexed"
+                body="We have the source title and metadata but couldn't retrieve the verbatim passage. You can still pick the authoritative source manually or open the source file directly."
+              />
+              <Stack gap="cozy">
+                {[sourceA, sourceB].map((src) => (
+                  <Card key={src.id} variant="outline" padding="sm">
+                    <Stack gap="cozy">
+                      <Cluster justify="between" align="center" gap="cozy" wrap={false}>
+                        <Body size="small" tone="ink" measured={false} className="truncate min-w-0 font-semibold">
+                          {src.title}
+                        </Body>
+                        <Cluster gap="tight" align="center" wrap={false}>
+                          <Pill variant="outlined" size="sm" asStatic>{src.version}</Pill>
+                          <Pill
+                            variant="outlined"
+                            size="sm"
+                            asStatic
+                            className={src.lockStatus === 'final_locked' ? 'text-green border-green' : 'text-gold border-gold'}
+                          >
+                            {src.lockStatus === 'final_locked' ? 'final, locked' : 'interim'}
+                          </Pill>
+                        </Cluster>
+                      </Cluster>
+                      <Cluster gap="cozy" align="center" wrap>
+                        <LinkButton
+                          href="#"
+                          variant="ghost"
+                          size="sm"
+                          trailingIcon={<Glyph name="arrow-right" size={12} strokeWidth={2.5} />}
+                        >
+                          Open in indexed corpus
+                        </LinkButton>
+                        <Button
+                          variant={selectedSourceId === src.id ? 'primary' : 'secondary'}
+                          size="sm"
+                          onClick={() => { setMode('resolve'); setSelectedSourceId(src.id); }}
+                        >
+                          {selectedSourceId === src.id ? 'Selected' : 'Pick this source'}
+                        </Button>
+                      </Cluster>
+                    </Stack>
+                  </Card>
+                ))}
+              </Stack>
+            </Stack>
           )}
 
-          {/* Source Comparison (F-6: SourceComparisonPanel integration) */}
-          {conflict && sourceA && sourceB && (
+          {/* Source Comparison (F-6: SourceComparisonPanel integration) —
+              skipped when the passage isn't retrieved. */}
+          {conflict && sourceA && sourceB && !sourceNotRetrieved && (
             <Stack gap="block">
               <Heading size="h4">Conflicting Values</Heading>
               <SourceComparisonPanel
@@ -289,12 +496,13 @@ export const ConflictExplainerDrawer: React.FC = () => {
                 }
               />
 
-              {/* F-7: Pair rationale with the Recommended badge — surface
-                  recommendation reason inline at the source level. */}
+              {/* F-7: Pair rationale tight to the Recommended badge — the
+                  Card sits immediately under the comparison panel and reads
+                  as attached, not separate. */}
               {!isLowConfidence &&
                 conflict.recommendedSourceId &&
                 conflict.recommendationRationale && (
-                  <Card variant="soft" padding="sm">
+                  <Card variant="soft" padding="sm" className="mt-0">
                     <Cluster gap="cozy" align="start" wrap={false}>
                       <span className="mt-0.5 shrink-0 text-coral inline-flex">
                         <Glyph name="check" size={14} strokeWidth={2.5} />
@@ -311,8 +519,7 @@ export const ConflictExplainerDrawer: React.FC = () => {
                   </Card>
                 )}
 
-              {/* F-20: PFS methodology hint — values look identical, the
-                  difference is precision, not magnitude. */}
+              {/* F-20: PFS methodology hint. */}
               {conflict.conflictType === 'methodology' &&
                 conflict.confidence === 'low' && (
                   <Alert
@@ -363,8 +570,10 @@ export const ConflictExplainerDrawer: React.FC = () => {
             </Card>
           )}
 
-          {/* Resolve / Dismiss switcher */}
+          {/* Resolve / Dismiss switcher — preceded by a hairline so the
+              tabs have visible breathing room above and below. */}
           <Stack gap="block">
+            <Hairline style="solid" />
             <Tabs
               size="md"
               value={mode}
@@ -412,22 +621,9 @@ export const ConflictExplainerDrawer: React.FC = () => {
                               s.status === 'in_review' ||
                               s.status === 'approved';
                             return (
-                              <li
-                                key={s.id}
-                                className="py-2 px-3"
-                              >
-                                <Cluster
-                                  justify="between"
-                                  align="center"
-                                  gap="cozy"
-                                  wrap={false}
-                                >
-                                  <Body
-                                    size="small"
-                                    tone="ink"
-                                    measured={false}
-                                    className="truncate min-w-0"
-                                  >
+                              <li key={s.id} className="py-2 px-3">
+                                <Cluster justify="between" align="center" gap="cozy" wrap={false}>
+                                  <Body size="small" tone="ink" measured={false} className="truncate min-w-0">
                                     {s.title}
                                   </Body>
                                   <Cluster gap="tight" align="center" wrap={false}>
@@ -439,13 +635,7 @@ export const ConflictExplainerDrawer: React.FC = () => {
                                         variant="outlined"
                                         size="sm"
                                         asStatic
-                                        leadingIcon={
-                                          <Glyph
-                                            name="more"
-                                            size={10}
-                                            strokeWidth={2.5}
-                                          />
-                                        }
+                                        leadingIcon={<Glyph name="more" size={10} strokeWidth={2.5} />}
                                         className="text-gold border-gold"
                                       >
                                         blocked, confirm per section
@@ -499,6 +689,7 @@ export const ConflictExplainerDrawer: React.FC = () => {
                 </FormField>
               </Stack>
             )}
+            <Hairline style="solid" />
           </Stack>
         </Stack>
       )}

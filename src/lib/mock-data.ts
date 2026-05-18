@@ -91,17 +91,53 @@ export const mockSources: Record<string, SourceDocument> = {
     analysisTimepoint: '120-Day Follow-up (revised)',
     analysisDate: '2025-03-10T00:00:00Z',
     indexedAt: '2025-03-12T09:00:00Z'
+  },
+  'src-final-locked-2024-survival': {
+    id: 'src-final-locked-2024-survival',
+    title: 'CSR SYNORA-301 — Final Survival Analysis Appendix',
+    version: 'v3.0',
+    lockStatus: 'final_locked',
+    analysisTimepoint: 'Final DCO — December 2024 (PFS BICR)',
+    analysisDate: '2024-12-01T00:00:00Z',
+    indexedAt: '2025-01-14T08:30:00Z'
+  },
+  'src-interim-q2-2024-survival': {
+    id: 'src-interim-q2-2024-survival',
+    title: 'CSR SYNORA-301 — Q2 Interim Survival Analysis',
+    version: 'v1.2',
+    lockStatus: 'interim',
+    analysisTimepoint: 'Q2 Interim Analysis (PFS Investigator)',
+    analysisDate: '2024-06-30T00:00:00Z',
+    indexedAt: '2024-07-15T08:00:00Z'
+  },
+  'src-pk-cohort-3': {
+    id: 'src-pk-cohort-3',
+    title: 'CSR SYNORA-301 — Pharmacokinetic Substudy (Cohort 3)',
+    version: 'v2.0',
+    lockStatus: 'final_locked',
+    analysisTimepoint: 'PK Cohort 3 — Steady State',
+    analysisDate: '2024-11-15T00:00:00Z',
+    indexedAt: '2024-12-05T11:00:00Z'
   }
 };
 
-// Source passages — short verbatim quotes used in the right source preview panel
+// Source passages — verbatim quotes from each indexed source document.
+// Length reflects how the passage would appear in a real CSR; surrounding
+// context is preserved so the writer can read the value in its analytical
+// frame, not just as a number.
 export const sourcePassages: Record<string, string> = {
   'src-interim-q2-2024':
-  '"In the ITT population (n=412), the Overall Response Rate at the Q2 2024 interim analysis was 42.1% (95% CI: 37.4–46.9)."',
+    '"Efficacy analyses were conducted on the intent-to-treat (ITT) population (n=412) at the Q2 2024 interim data cut-off (June 30, 2024). The primary efficacy endpoint of Overall Response Rate (ORR) per investigator assessment using RECIST v1.1 was 42.1% (95% CI: 37.4–46.9; one-sided p<0.001 vs. the protocol-specified benchmark of 25%). Subgroup analyses across age, ECOG performance status, and prior line of therapy were directionally consistent. The interim analysis is preliminary; the locked final analysis at the planned December 2024 data cut-off will supersede this value for regulatory reporting."',
   'src-final-locked-2024':
-  '"At the December 2024 final data cut-off, the ORR in the ITT population (n=486) was 44.3% (95% CI: 39.8–48.9). This analysis supersedes prior interim values."',
+    '"At the December 2024 final data cut-off (database lock January 14, 2025), the primary efficacy analysis was performed on the ITT population (n=486; 74 additional patients enrolled and dosed between the interim and final cut-offs). The confirmed Overall Response Rate per blinded independent central review (BICR) using RECIST v1.1 was 44.3% (95% CI: 39.8–48.9). The analysis supersedes all prior interim values per the Statistical Analysis Plan v3.0. Sensitivity analyses using investigator assessment yielded a directionally consistent ORR of 43.7% (95% CI: 39.2–48.3)."',
+  'src-final-locked-2024-survival':
+    '"Median progression-free survival (PFS) at the December 2024 final cut-off was 8.42 months (95% CI: 7.6–9.4) per BICR using RECIST v1.1. The Kaplan-Meier estimate at 12 months was 35.8%. Cox proportional hazards modeling adjusted for prior line of therapy yielded a hazard ratio of 0.71 (95% CI: 0.58–0.87) vs. the active comparator arm. Sensitivity analyses excluding patients with non-measurable disease at baseline yielded 8.38 months, supporting robustness."',
+  'src-interim-q2-2024-survival':
+    '"At the Q2 2024 interim cut-off, median PFS was reported as 8.4 months (95% CI: 7.5–9.5) per investigator assessment, rounded to one decimal per institutional reporting convention. Investigator-assessed PFS was the secondary efficacy endpoint at the interim. BICR-assessed PFS was not available at the interim cut-off and will be reported with the locked final analysis."',
   'src-safety-update':
-  '"Through the 120-day safety follow-up window, Grade ≥3 TEAEs were observed in 16.8% of treated patients, up from 15.2% reported at the primary cut-off."'
+    '"In the integrated safety population (n=486) through the 120-day post-treatment follow-up window, Grade ≥3 treatment-emergent adverse events (TEAEs) were observed in 16.8% of treated patients. This represents an increase from 15.2% reported at the primary data cut-off (December 2024), driven by 8 additional events captured during extended follow-up. The most frequent Grade ≥3 events were neutropenia (4.1%), fatigue (3.5%), and elevated AST/ALT (2.7%). No new safety signals were identified."',
+  'src-safety-update-revised':
+    '"Amended 120-day post-treatment safety follow-up (data lock March 10, 2025) identified Grade ≥3 TEAEs in 17.4% of the integrated safety population (n=486), reflecting 3 additional Grade 3 fatigue events reported by sites after the original data lock. No serious adverse events were re-classified. This amended version supersedes the originally locked 120-Day Safety Update Report (v1.0, January 2025) for regulatory submission."'
 };
 
 export const initialConflicts: ConflictRecord[] = [
@@ -119,7 +155,7 @@ export const initialConflicts: ConflictRecord[] = [
   confidence: 'high',
   recommendedSourceId: 'src-final-locked-2024',
   recommendationRationale:
-  'The final locked dataset (DCO Dec 2024) supersedes the Q2 interim analysis. Regulatory submissions should reference the locked dataset.',
+  'The Q2 2024 interim analysis (n=412, ITT investigator-assessed) is superseded by the December 2024 locked final analysis (n=486, BICR-confirmed). Per the Statistical Analysis Plan v3.0 §6.1, regulatory submissions must reference the locked final value for the primary efficacy endpoint. The 2.2-percentage-point difference reflects the additional 74 patients enrolled between cut-offs and the switch from investigator to BICR assessment, not a re-analysis of the original cohort.',
   affectedSectionIds: ['sec-5.3.1', 'sec-2.7.3'],
   state: 'detected'
 },
@@ -136,7 +172,7 @@ export const initialConflicts: ConflictRecord[] = [
   confidence: 'high',
   recommendedSourceId: 'src-final-locked-2024',
   recommendationRationale:
-  'The final locked dataset (DCO Dec 2024) supersedes the Q2 interim analysis.',
+  'Locked final ORR supersedes the Q2 interim per SAP v3.0 §6.1. The summary section must reference the locked value to remain consistent with §5.3.1.',
   affectedSectionIds: ['sec-5.3.1', 'sec-2.7.3'],
   state: 'detected'
 },
@@ -144,8 +180,8 @@ export const initialConflicts: ConflictRecord[] = [
   id: 'cr-2',
   sectionId: 'sec-5.3.1',
   chipId: 'chip-efficacy-pfs',
-  sourceAId: 'src-interim-q2-2024',
-  sourceBId: 'src-final-locked-2024',
+  sourceAId: 'src-interim-q2-2024-survival',
+  sourceBId: 'src-final-locked-2024-survival',
   valueA: '8.4 months',
   valueB: '8.4 months (8.42)',
   conflictType: 'methodology',
@@ -167,7 +203,7 @@ export const initialConflicts: ConflictRecord[] = [
   confidence: 'high',
   recommendedSourceId: 'src-safety-update',
   recommendationRationale:
-  'The 120-Day Safety Update contains the most recent adverse event reporting for this cohort.',
+  'The 120-Day Safety Update (DCO January 2025) extends the primary safety analysis with an additional 8 Grade ≥3 events captured during follow-up. Per ICH E3 §12.2, the most recent safety analysis is the authoritative source for late-emergent AE reporting. The 1.6-point increase is driven by continued follow-up, not re-coding of prior events; no Grade ≥3 events were re-graded.',
   affectedSectionIds: ['sec-5.3.2'],
   state: 'detected'
 },
@@ -186,9 +222,16 @@ export const initialConflicts: ConflictRecord[] = [
   confidence: 'high',
   recommendedSourceId: 'src-safety-update-revised',
   recommendationRationale:
-  'Safety update was amended after the original resolution. Re-review against the latest analysis.',
+  'The 120-Day Safety Update was amended on March 10, 2025 to incorporate 3 additional Grade 3 fatigue events reported by sites post-original-lock. Per regulatory guidance, the most recent locked version is authoritative. Your prior resolution on the original locked version is preserved in the audit log for context.',
   affectedSectionIds: ['sec-5.3.2'],
-  state: 'stale'
+  state: 'stale',
+  priorResolution: {
+    rationale:
+      'Used the 120-day safety update as the most recent timepoint for the AE summary.',
+    selectedSourceTitle: '120-Day Safety Update Report',
+    resolvedAt: '2026-05-16T11:45:00Z',
+    resolvedBy: 'Priya Patel',
+  },
 },
 // Hard-failure state: one of the cited sources is not in the document index,
 // so the classifier cannot evaluate. Chip should render red with the
@@ -207,6 +250,62 @@ export const initialConflicts: ConflictRecord[] = [
   recommendationRationale: null,
   affectedSectionIds: ['sec-2.5'],
   state: 'detected'
+},
+// Recovery state — source_not_retrieved: PRD §17 ConflictClassifier failure
+// state ("if a source passage cannot be retrieved, show source title and
+// metadata only with a link to the source document").
+{
+  id: 'cr-passage-missing',
+  sectionId: 'sec-5.3.1',
+  chipId: 'chip-subgroup-elderly',
+  sourceAId: 'src-final-locked-2024',
+  sourceBId: 'src-pk-cohort-3',
+  valueA: '38.9%',
+  valueB: '41.2%',
+  conflictType: 'methodology',
+  confidence: 'low',
+  recommendedSourceId: null,
+  recommendationRationale: null,
+  affectedSectionIds: ['sec-5.3.1'],
+  state: 'detected',
+  recoveryState: 'source_not_retrieved',
+},
+// Recovery state — propagation_failed: PRD §17 ResolutionPropagator failure
+// ("if draft text update fails for any section, surface error with list of
+// failed sections; do not partially apply; retry prompt").
+{
+  id: 'cr-propagation-blocked',
+  sectionId: 'sec-2.7.3',
+  chipId: 'chip-summary-propag',
+  sourceAId: 'src-interim-q2-2024',
+  sourceBId: 'src-final-locked-2024',
+  valueA: '21.4%',
+  valueB: '22.7%',
+  conflictType: 'dataset_version',
+  confidence: 'high',
+  recommendedSourceId: 'src-final-locked-2024',
+  recommendationRationale:
+  'Placebo comparator ORR moved from interim to locked final per SAP v3.0. Same recommendation as cr-1 — keep submission internally consistent.',
+  affectedSectionIds: ['sec-5.3.1', 'sec-2.7.3'],
+  state: 'detected',
+  recoveryState: 'propagation_failed',
+},
+// Additional diversity — low-confidence + unclassifiable: surfaces AskStats
+// with a non-PFS context (PRD §12 confidence row 2; §17 fallback row).
+{
+  id: 'cr-unclassifiable-overview',
+  sectionId: 'sec-2.5',
+  chipId: 'chip-overview-unclass',
+  sourceAId: 'src-final-locked-2024',
+  sourceBId: 'src-pk-cohort-3',
+  valueA: 'no measurable effect on QT',
+  valueB: 'mean ΔQTcF +2.1 ms',
+  conflictType: 'unclassifiable',
+  confidence: 'low',
+  recommendedSourceId: null,
+  recommendationRationale: null,
+  affectedSectionIds: ['sec-2.5'],
+  state: 'detected',
 }];
 
 // Seeded resolutions so the audit log page renders content on first load.

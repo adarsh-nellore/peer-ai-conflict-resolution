@@ -4,16 +4,15 @@ import React from 'react';
 import {
   PanelRightClose,
   PanelRightOpen,
-  FileText,
   Lock,
   Clock,
+  ShieldCheck,
 } from 'lucide-react';
 import { useAppContext } from '@/lib/store';
 import { mockSources, sourcePassages } from '@/lib/mock-data';
 import { RightRail } from '@/components/layout/RightRail';
 import { Stack } from '@/components/layout/Stack';
 import { Cluster } from '@/components/layout/Cluster';
-import { Heading } from '@/components/typography/Heading';
 import { Body } from '@/components/typography/Body';
 import { Card } from '@/components/ui/Card';
 import { IconButton } from '@/components/ui/IconButton';
@@ -49,6 +48,37 @@ export const SourcePreviewPanel: React.FC<SourcePreviewPanelProps> = ({
         mockSources[focusedConflict.sourceBId],
       ]
     : [];
+
+  // Conflicts belonging to the section currently in view. Used both for the
+  // "Sources in this section" list and the "all clean" celebration gate.
+  const sectionConflicts = React.useMemo(
+    () => conflicts.filter((c) => c.sectionId === sectionId),
+    [conflicts, sectionId]
+  );
+
+  // Unique source IDs cited across this section's conflicts, in stable order
+  // of first appearance.
+  const sectionSourceIds = React.useMemo(() => {
+    const seen = new Set<string>();
+    const ordered: string[] = [];
+    for (const c of sectionConflicts) {
+      for (const sid of [c.sourceAId, c.sourceBId]) {
+        if (sid && !seen.has(sid) && mockSources[sid]) {
+          seen.add(sid);
+          ordered.push(sid);
+        }
+      }
+    }
+    return ordered;
+  }, [sectionConflicts]);
+
+  // Section is "clean" when no conflicts are still in active review states.
+  // Chips default to scanned in the seed store, so unscanned chips collapse
+  // to the same predicate (zero active conflicts).
+  const unresolvedCount = sectionConflicts.filter(
+    (c) => c.state === 'detected' || c.state === 'reviewed'
+  ).length;
+  const sectionIsClean = unresolvedCount === 0;
 
   if (collapsed) {
     return (
@@ -89,12 +119,53 @@ export const SourcePreviewPanel: React.FC<SourcePreviewPanelProps> = ({
       <RightRail header={header}>
         {!focusedConflict ? (
           <div key="empty" className="anim-fade-in">
-            <EmptyState
-              variant="bare"
-              icon={<FileText className="w-5 h-5" />}
-              title="No citation selected"
-              body="Click any citation chip in the draft to preview its source here."
-            />
+            {sectionIsClean ? (
+              <EmptyState
+                variant="bare"
+                icon={<ShieldCheck className="w-5 h-5 text-success" />}
+                title="All citations clean"
+                body="No conflicts detected in this section. Submit when you're ready."
+              />
+            ) : (
+              <Stack gap="cozy">
+                <MetaLabel tone="muted">Sources in this section</MetaLabel>
+                {sectionSourceIds.map((sid) => {
+                  const src = mockSources[sid];
+                  const isFinal = src.lockStatus === 'final_locked';
+                  const tone = isFinal
+                    ? 'bg-success-soft border-success text-success'
+                    : 'bg-warning-soft border-warning text-warning';
+                  return (
+                    <Card key={src.id} variant="outline" padding="md">
+                      <Stack gap="cozy">
+                        <Cluster justify="between" align="center" wrap={false}>
+                          <MetaLabel tone="muted">
+                            {isFinal ? 'Final source' : 'Interim source'}
+                          </MetaLabel>
+                          <Pill
+                            asStatic
+                            size="sm"
+                            leadingIcon={<Lock className="w-2.5 h-2.5" />}
+                            className={tone}
+                          >
+                            {isFinal ? 'Final locked' : 'Interim'}
+                          </Pill>
+                        </Cluster>
+                        <Body size="small" tone="ink" measured={false} className="font-medium leading-snug">
+                          {src.title}
+                        </Body>
+                        <Cluster gap="tight" align="center" wrap={false}>
+                          <Clock className="w-3 h-3 text-faint" />
+                          <Caption size="sm" tone="muted">
+                            {src.analysisTimepoint} · v{src.version}
+                          </Caption>
+                        </Cluster>
+                      </Stack>
+                    </Card>
+                  );
+                })}
+              </Stack>
+            )}
           </div>
         ) : (
           <Stack key={focusedChipId} gap="block" className="anim-fade-in">
