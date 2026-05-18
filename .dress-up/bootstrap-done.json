@@ -1,0 +1,12 @@
+{
+  "stage": 0,
+  "completed_at": "2026-05-17T21:35:00Z",
+  "mp_repo": "https://github.com/adarsh-nellore/PRD-App-Builder",
+  "mp_commit": "c7805157713698d7c8f6ba5bb81b56526cdd3c17",
+  "mp_clone": "/tmp/dress-up-mp-prd-app-builder-20260517-210542",
+  "out": "/Users/adarshnellore/Documents/prd-app-builder-dressup-2026-05-17",
+  "slug": "prd-app-builder",
+  "prd_path": "/Users/adarshnellore/Downloads/peer-ai-conflict-resolution-prd-2.md",
+  "brief_path": "/Users/adarshnellore/Documents/peer-ai-conflict-resolution/dress-up-brief.md",
+  "lofi_concepts_path": "/Users/adarshnellore/Documents/peer-ai-conflict-resolution/concepts.json"
+}

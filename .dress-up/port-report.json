@@ -1,0 +1,99 @@
+{
+  "mp_root": "/tmp/dress-up-mp-prd-app-builder-20260517-210542",
+  "out_root": "/Users/adarshnellore/Documents/prd-app-builder-dressup-2026-05-17",
+  "slug": "prd-app-builder",
+  "ran_at": "2026-05-18T04:31:31.963Z",
+  "duration_ms": 16,
+  "routes": [
+    {
+      "path": "/",
+      "kind": "redirect",
+      "target": "/submissions/sub-oncology-nda-0812"
+    },
+    {
+      "path": "/login",
+      "kind": "page",
+      "component": "Login"
+    },
+    {
+      "path": "/submissions/:submissionId",
+      "kind": "page",
+      "component": "SubmissionOverview"
+    },
+    {
+      "path": "/submissions/:submissionId/sections/:sectionId",
+      "kind": "page",
+      "component": "SectionEditor"
+    },
+    {
+      "path": "/submissions/:submissionId/audit",
+      "kind": "page",
+      "component": "AuditLog"
+    },
+    {
+      "path": "*",
+      "kind": "redirect",
+      "target": "/login"
+    }
+  ],
+  "written_pages": [
+    {
+      "route": {
+        "path": "/",
+        "kind": "redirect",
+        "target": "/submissions/sub-oncology-nda-0812"
+      },
+      "file": "/Users/adarshnellore/Documents/prd-app-builder-dressup-2026-05-17/src/app/page.tsx"
+    },
+    {
+      "route": {
+        "path": "/login",
+        "kind": "page",
+        "component": "Login"
+      },
+      "file": "/Users/adarshnellore/Documents/prd-app-builder-dressup-2026-05-17/src/app/login/page.tsx"
+    },
+    {
+      "route": {
+        "path": "/submissions/:submissionId",
+        "kind": "page",
+        "component": "SubmissionOverview"
+      },
+      "file": "/Users/adarshnellore/Documents/prd-app-builder-dressup-2026-05-17/src/app/submissions/[submissionId]/page.tsx"
+    },
+    {
+      "route": {
+        "path": "/submissions/:submissionId/sections/:sectionId",
+        "kind": "page",
+        "component": "SectionEditor"
+      },
+      "file": "/Users/adarshnellore/Documents/prd-app-builder-dressup-2026-05-17/src/app/submissions/[submissionId]/sections/[sectionId]/page.tsx"
+    },
+    {
+      "route": {
+        "path": "/submissions/:submissionId/audit",
+        "kind": "page",
+        "component": "AuditLog"
+      },
+      "file": "/Users/adarshnellore/Documents/prd-app-builder-dressup-2026-05-17/src/app/submissions/[submissionId]/audit/page.tsx"
+    }
+  ],
+  "written_components": [
+    "/Users/adarshnellore/Documents/prd-app-builder-dressup-2026-05-17/src/components/peer/CitationChip.tsx",
+    "/Users/adarshnellore/Documents/prd-app-builder-dressup-2026-05-17/src/components/peer/ConflictExplainerDrawer.tsx",
+    "/Users/adarshnellore/Documents/prd-app-builder-dressup-2026-05-17/src/components/peer/PropagationReport.tsx",
+    "/Users/adarshnellore/Documents/prd-app-builder-dressup-2026-05-17/src/components/peer/SourcePreviewPanel.tsx",
+    "/Users/adarshnellore/Documents/prd-app-builder-dressup-2026-05-17/src/components/peer/SubmissionHealthBar.tsx"
+  ],
+  "written_lib": [
+    "/Users/adarshnellore/Documents/prd-app-builder-dressup-2026-05-17/src/lib/store.tsx",
+    "/Users/adarshnellore/Documents/prd-app-builder-dressup-2026-05-17/src/lib/mock-data.ts",
+    "/Users/adarshnellore/Documents/prd-app-builder-dressup-2026-05-17/src/lib/types.ts"
+  ],
+  "patched_layout": "/Users/adarshnellore/Documents/prd-app-builder-dressup-2026-05-17/src/app/layout.tsx",
+  "patched_package_json": "/Users/adarshnellore/Documents/prd-app-builder-dressup-2026-05-17/package.json",
+  "mp_deps_propagated": {
+    "lucide-react": "0.522.0",
+    "framer-motion": "^11.5.4"
+  }
+}

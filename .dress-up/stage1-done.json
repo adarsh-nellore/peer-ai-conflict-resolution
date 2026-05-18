@@ -1,0 +1,40 @@
+{
+  "stage": 1,
+  "completed_at": "2026-05-17T21:35:00Z",
+  "wall_clock_seconds": 11,
+  "method": "deterministic codemod (~/.claude/skills/dress-up/bin/mp-to-next.mjs)",
+  "previous_method_wall_clock_seconds_approx": 540,
+  "speedup_factor": "~49x",
+  "routes": {
+    "/": "redirect → /submissions/sub-oncology-nda-0812",
+    "/login": "src/app/login/page.tsx",
+    "/submissions/[submissionId]": "src/app/submissions/[submissionId]/page.tsx",
+    "/submissions/[submissionId]/sections/[sectionId]": "src/app/submissions/[submissionId]/sections/[sectionId]/page.tsx",
+    "/submissions/[submissionId]/audit": "src/app/submissions/[submissionId]/audit/page.tsx"
+  },
+  "components_copied": [
+    "src/components/peer/CitationChip.tsx",
+    "src/components/peer/ConflictExplainerDrawer.tsx",
+    "src/components/peer/PropagationReport.tsx",
+    "src/components/peer/SourcePreviewPanel.tsx",
+    "src/components/peer/SubmissionHealthBar.tsx"
+  ],
+  "lib_files": [
+    "src/lib/types.ts (DS types preserved, MP domain types appended under marker)",
+    "src/lib/mock-data.ts (overwrote DS stub)",
+    "src/lib/store.tsx (MP AppContext + 'use client' + ReactNode import)"
+  ],
+  "deps_added": ["lucide-react@0.522.0", "framer-motion@^11.5.4"],
+  "audit_disabled": true,
+  "build_status": "passing",
+  "smoke_test": {
+    "/login": 200,
+    "/submissions/sub-oncology-nda-0812": 200
+  },
+  "dev_server": {
+    "url": "http://localhost:3059",
+    "pid": 61247,
+    "log": "/tmp/dressup-dev-3059.log",
+    "cornerstone_route": "/submissions/sub-oncology-nda-0812/sections/sec-5.3.1"
+  }
+}
